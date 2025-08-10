@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Quiz Application</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- Welcome Screen -->
+        <div id="welcome-screen" class="screen active">
+            <div class="welcome-content">
+                <h1 class="title">Web Development Quiz</h1>
+                <p class="subtitle">Test your knowledge of web development fundamentals</p>
+                <div class="quiz-info">
+                    <div class="info-item">
+                        <span class="info-label">Questions:</span>
+                        <span class="info-value">5</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Time per question:</span>
+                        <span class="info-value">30 seconds</span>
+                    </div>
+                </div>
+                <button id="start-quiz-btn" class="btn btn-primary">Start Quiz</button>
+                <button id="leaderboard-btn" class="btn btn-secondary">View Leaderboard</button>
+            </div>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="screen">
+            <div class="quiz-header">
+                <div class="progress-container">
+                    <div class="progress-bar">
+                        <div id="progress-fill" class="progress-fill"></div>
+                    </div>
+                    <span id="question-counter" class="question-counter">1 / 5</span>
+                </div>
+                <div class="timer-container">
+                    <div id="timer" class="timer">30</div>
+                    <div class="timer-bar">
+                        <div id="timer-fill" class="timer-fill"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="quiz-content">
+                <h2 id="question-text" class="question-text"></h2>
+                <div id="options-container" class="options-container">
+                    <!-- Options will be dynamically generated -->
+                </div>
+                <div id="feedback" class="feedback hidden"></div>
+                <button id="next-btn" class="btn btn-primary hidden">Next Question</button>
+            </div>
+        </div>
+
+        <!-- Results Screen -->
+        <div id="results-screen" class="screen">
+            <div class="results-content">
+                <h1 class="results-title">Quiz Complete!</h1>
+                <div class="score-display">
+                    <div class="score-circle">
+                        <span id="final-score" class="score-number">0</span>
+                        <span class="score-total">/ 5</span>
+                    </div>
+                    <p id="score-message" class="score-message"></p>
+                </div>
+                <div class="results-actions">
+                    <button id="restart-btn" class="btn btn-primary">Restart Quiz</button>
+                    <button id="home-btn" class="btn btn-secondary">Back to Home</button>
+                </div>
+                <div id="name-input-section" class="name-input-section hidden">
+                    <h3>Save your score!</h3>
+                    <input type="text" id="player-name" placeholder="Enter your name" maxlength="20">
+                    <button id="save-score-btn" class="btn btn-primary">Save Score</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Leaderboard Screen -->
+        <div id="leaderboard-screen" class="screen">
+            <div class="leaderboard-content">
+                <h1 class="leaderboard-title">Leaderboard</h1>
+                <div id="leaderboard-list" class="leaderboard-list">
+                    <!-- Leaderboard entries will be dynamically generated -->
+                </div>
+                <button id="back-home-btn" class="btn btn-secondary">Back to Home</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // All questions embedded directly
+        const questions = [
+            {
+                question: "What does HTML stand for?",
+                options: ["Hyper Text Markup Language", "High Tech Modern Language", "Home Tool Markup Language", "Hyperlink and Text Markup Language"],
+                correct: 0,
+                explanation: "HTML stands for Hyper Text Markup Language."
+            },
+            {
+                question: "Which CSS property is used to change text color?",
+                options: ["text-color", "font-color", "color", "text-style"],
+                correct: 2,
+                explanation: "The 'color' property sets text color in CSS."
+            },
+            {
+                question: "How do you declare a JavaScript variable?",
+                options: ["variable myVar = 5;", "var myVar = 5;", "declare myVar = 5;", "v myVar = 5;"],
+                correct: 1,
+                explanation: "Use 'var', 'let', or 'const' to declare variables."
+            },
+            {
+                question: "Which HTML tag creates a hyperlink?",
+                options: ["<link>", "<href>", "<a>", "<url>"],
+                correct: 2,
+                explanation: "The <a> tag creates hyperlinks in HTML."
+            },
+            {
+                question: "What does CSS stand for?",
+                options: ["Computer Style Sheets", "Cascading Style Sheets", "Creative Style Sheets", "Colorful Style Sheets"],
+                correct: 1,
+                explanation: "CSS stands for Cascading Style Sheets."
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let timer;
+        let timeLeft = 30;
+
+        function startQuiz() {
+            currentQuestion = 0;
+            score = 0;
+            document.getElementById('welcome-screen').classList.remove('active');
+            document.getElementById('quiz-screen').classList.add('active');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const q = questions[currentQuestion];
+            document.getElementById('question-text').textContent = q.question;
+            document.getElementById('question-counter').textContent = `${currentQuestion + 1} / ${questions.length}`;
+
+            const progress = ((currentQuestion + 1) / questions.length) * 100;
+            document.getElementById('progress-fill').style.width = progress + '%';
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+
+            q.options.forEach((option, index) => {
+                const div = document.createElement('div');
+                div.className = 'option';
+                div.textContent = option;
+                div.onclick = () => selectAnswer(index);
+                container.appendChild(div);
+            });
+
+            document.getElementById('feedback').classList.add('hidden');
+            document.getElementById('next-btn').classList.add('hidden');
+
+            startTimer();
+        }
+
+        function selectAnswer(selected) {
+            clearInterval(timer);
+            const q = questions[currentQuestion];
+            const options = document.querySelectorAll('.option');
+
+            options.forEach(opt => opt.style.pointerEvents = 'none');
+
+            if (selected === q.correct) {
+                score++;
+                options[selected].style.background = 'rgba(46, 213, 115, 0.3)';
+                showFeedback(true, q.explanation);
+            } else {
+                options[selected].style.background = 'rgba(255, 71, 87, 0.3)';
+                options[q.correct].style.background = 'rgba(46, 213, 115, 0.3)';
+                showFeedback(false, q.explanation);
+            }
+
+            document.getElementById('next-btn').classList.remove('hidden');
+        }
+
+        function showFeedback(correct, explanation) {
+            const feedback = document.getElementById('feedback');
+            feedback.innerHTML = `<strong>${correct ? 'Correct!' : 'Incorrect!'}</strong><br>${explanation}`;
+            feedback.className = `feedback ${correct ? 'correct' : 'incorrect'}`;
+            feedback.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            if (currentQuestion < questions.length) {
+                showQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function startTimer() {
+            timeLeft = 30;
+            document.getElementById('timer').textContent = timeLeft;
+            document.getElementById('timer-fill').style.width = '100%';
+
+            timer = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer').textContent = timeLeft;
+                document.getElementById('timer-fill').style.width = (timeLeft / 30 * 100) + '%';
+
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    timeUp();
+                }
+            }, 1000);
+        }
+
+        function timeUp() {
+            const q = questions[currentQuestion];
+            const options = document.querySelectorAll('.option');
+            options.forEach(opt => opt.style.pointerEvents = 'none');
+            options[q.correct].style.background = 'rgba(46, 213, 115, 0.3)';
+            showFeedback(false, `Time's up! ${q.explanation}`);
+            document.getElementById('next-btn').classList.remove('hidden');
+        }
+
+        function showResults() {
+            document.getElementById('quiz-screen').classList.remove('active');
+            document.getElementById('results-screen').classList.add('active');
+
+            document.getElementById('final-score').textContent = score;
+
+            let message = '';
+            const percentage = (score / questions.length) * 100;
+            if (percentage === 100) message = 'Perfect! You\'re amazing! 🎉';
+            else if (percentage >= 80) message = 'Excellent work! 👏';
+            else if (percentage >= 60) message = 'Good job! 📚';
+            else if (percentage >= 40) message = 'Not bad! Keep learning! 💪';
+            else message = 'Keep studying! 📖';
+
+            document.getElementById('score-message').textContent = message;
+        }
+
+        function restartQuiz() {
+            startQuiz();
+        }
+
+        function goHome() {
+            document.getElementById('results-screen').classList.remove('active');
+            document.getElementById('welcome-screen').classList.add('active');
+        }
+
+        function showLeaderboard() {
+            alert('Leaderboard feature - coming soon!');
+        }
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('start-quiz-btn').onclick = startQuiz;
+            document.getElementById('leaderboard-btn').onclick = showLeaderboard;
+            document.getElementById('next-btn').onclick = nextQuestion;
+            document.getElementById('restart-btn').onclick = restartQuiz;
+            document.getElementById('home-btn').onclick = goHome;
+            document.getElementById('back-home-btn').onclick = goHome;
+        });
+    </script>
+</body>
+</html>

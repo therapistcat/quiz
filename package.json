@@ -1,0 +1,25 @@
+{
+  "name": "interactive-quiz-application",
+  "version": "1.0.0",
+  "description": "A modern, responsive web-based quiz application built with vanilla HTML, CSS, and JavaScript",
+  "main": "index.html",
+  "scripts": {
+    "start": "npx serve .",
+    "dev": "npx serve . --listen 3000",
+    "build": "echo 'No build process needed for vanilla HTML/CSS/JS'"
+  },
+  "keywords": [
+    "quiz",
+    "javascript",
+    "html",
+    "css",
+    "web-development",
+    "interactive",
+    "responsive"
+  ],
+  "author": "Quiz App Developer",
+  "license": "MIT",
+  "devDependencies": {
+    "serve": "^14.0.0"
+  }
+}
